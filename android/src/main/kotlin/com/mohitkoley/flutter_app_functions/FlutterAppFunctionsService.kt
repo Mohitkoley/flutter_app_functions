@@ -1,8 +1,7 @@
 package com.mohitkoley.flutter_app_functions
 
 import androidx.annotation.RequiresApi
-import androidx.appfunctions.AppFunction
-import androidx.appfunctions.AppFunctionContext
+import androidx.appfunctions.AppFunctionDeclaration
 import androidx.appfunctions.AppFunctionService
 import androidx.appfunctions.AppFunctionServiceEntryPoint
 
@@ -10,7 +9,7 @@ import androidx.appfunctions.AppFunctionServiceEntryPoint
  * The AppFunctions entry point that this plugin exposes to the Android
  * App Functions runtime.
  *
- * As of `androidx.appfunctions` 1.0.0-alpha10 every `@AppFunction` must be
+ * As of `androidx.appfunctions` 1.0.0 every `@AppFunctionDeclaration` must be
  * declared inside an abstract [AppFunctionService] annotated with
  * [AppFunctionServiceEntryPoint]. The KSP processor generates the concrete
  * `FlutterAppFunctionsService` subclass named by [AppFunctionServiceEntryPoint.serviceName]
@@ -34,7 +33,6 @@ abstract class BaseFlutterAppFunctionsService : AppFunctionService() {
     /**
      * Dispatch an App Function call to the Flutter side.
      *
-     * @param appFunctionContext The context of this App Function call.
      * @param functionId The id of the Flutter-registered function to invoke.
      *   Must match a function previously registered via
      *   `FlutterAppFunctions.instance.register(...)`.
@@ -45,13 +43,11 @@ abstract class BaseFlutterAppFunctionsService : AppFunctionService() {
      * @return A JSON-encoded scalar value, array, or `null` if the target
      *   function returns `void`.
      */
-    @AppFunction(isDescribedByKDoc = true)
+    @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun executeAppFunction(
-        appFunctionContext: AppFunctionContext,
         functionId: String,
         parametersJson: String,
     ): String = bridge.executeAppFunction(
-        appFunctionContext = appFunctionContext,
         functionId = functionId,
         parametersJson = parametersJson,
     )

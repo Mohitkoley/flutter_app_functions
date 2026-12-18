@@ -306,10 +306,9 @@ class RuleBasedBrain implements ShopAgentBrain {
 
 /// Where a real model plugs in.
 ///
-/// The registry is already a tool manifest: `definition.toJson()` emits id,
-/// description, parameters and return type, which is the shape every
-/// tool-calling API wants. The loop in [ShopAgent] does not change at all —
-/// only this class does.
+/// Convert each definition to the chosen provider's tool schema before use.
+/// Review what prompts, arguments and results the provider receives, and
+/// obtain any required disclosures and consent before sharing user data.
 ///
 /// ```dart
 /// final tools = tools.map((t) => {

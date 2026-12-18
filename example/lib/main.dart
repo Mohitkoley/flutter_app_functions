@@ -291,7 +291,7 @@ class _ProductivityAgentDemoState extends State<ProductivityAgentDemo> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Real Gemini/AppFunctions callers discover these registered Dart handlers through Android. '
+                  'Android exposes a generic dispatcher; individual Dart handlers are not published in its catalog. '
                   'This screen simulates the caller by choosing a function id and JSON parameters, then invoking the same registry.',
                 ),
                 const SizedBox(height: 16),

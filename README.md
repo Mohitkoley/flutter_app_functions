@@ -4,10 +4,9 @@
 
 A Flutter plugin that mirrors the
 [Android App Functions](https://developer.android.com/ai/appfunctions) API.
-Register typed Dart functions once, and any on-device agent that talks to the
-Android App Functions runtime (Gemini and friends) can discover, parameterise,
-invoke, and react to typed errors from those functions — all without leaving
-your existing Flutter app.
+Register typed Dart handlers behind a single Android App Functions dispatcher.
+Callers that know a registered function's ID and parameters can invoke it
+through the dispatcher and receive typed errors.
 
 The plugin speaks the same wire protocol and the same
 `AppFunction*Exception` types as the official Android library, and declares
@@ -19,7 +18,7 @@ verbatim.
 | | |
 | --- | --- |
 | Android only | Minimum SDK 24, compile SDK 37 |
-| AndroidX `appfunctions` | `1.0.0-alpha10` |
+| AndroidX `appfunctions` | `1.0.0` |
 | Android Gradle plugin | `9.1.0` or higher |
 | Flutter | Flutter 3.44.0+ with Dart 3.12.0+ |
 | Latest release | See the pub.dev badge above |
@@ -58,26 +57,26 @@ verbatim.
   Android App Functions runtime to the Dart registry.
 * **Entry point** — `BaseFlutterAppFunctionsService`, the abstract
   `AppFunctionService` annotated with `@AppFunctionServiceEntryPoint` that
-  carries the plugin's single `@AppFunction`. The KSP processor generates the
+  carries the plugin's single `@AppFunctionDeclaration`. The KSP processor generates the
   concrete `FlutterAppFunctionsService` from it, and the plugin's manifest
   declares that generated service. Host apps do not write any Kotlin.
 
 The plugin lives at one level of indirection on purpose: you write the
 function **once** in Dart, and the Kotlin side dynamically forwards every
-parameter and return value through the same single `@AppFunction`. This means
+parameter and return value through the same single `@AppFunctionDeclaration`. This means
 adding or removing a function does not require a Gradle rebuild.
 
 ---
 
 ## How it works
 
-A single `@AppFunction` entry point in Kotlin accepts every call from the
+A single `@AppFunctionDeclaration` entry point in Kotlin accepts every call from the
 agent, forwards it to the Dart registry over a `MethodChannel`, and returns
 the result. The Kotlin side never contains user logic — it is a fixed
 dispatcher. All parameters, return values, and errors flow over a JSON wire
 format (KSP forbids `AppFunctionData` as a parameter type on
-`@AppFunction`, so JSON strings are the only cross-language contract that
-works on `androidx.appfunctions:1.0.0-alpha10`):
+`@AppFunctionDeclaration`, so JSON strings are the only cross-language contract that
+works on `androidx.appfunctions:1.0.0`):
 
 ```
 Gemini agent
@@ -87,7 +86,7 @@ Android AppFunctionManager
       android.app.appfunctions.AppFunctionService action
 FlutterAppFunctionsService.onExecuteFunction()     ← Kotlin (KSP-generated)
     ↓ dispatches on the function id
-BaseFlutterAppFunctionsService.executeAppFunction() ← Kotlin (the @AppFunction)
+BaseFlutterAppFunctionsService.executeAppFunction() ← Kotlin (the @AppFunctionDeclaration)
     ↓ delegates
 AppFunctionsBridge.executeAppFunction()            ← Kotlin (1 function, fixed)
     ↓ MethodChannel.invokeMethod("invokeAppFunction", {functionId, parametersJson})
@@ -180,29 +179,14 @@ void main() {
 }
 ```
 
-In `android/app/src/main/AndroidManifest.xml`:
-
-```xml
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions">
-
-    <application
-        appfn:description="@string/appfn_description"
-        appfn:displayDescription="@string/appfn_display_description">
-        ...
-    </application>
-</manifest>
-```
-
-That is the whole Android-side setup — no `Application` subclass and no
-Kotlin in your app module. The plugin declares its own KSP-generated
-`FlutterAppFunctionsService` and Android binds to it directly.
+The plugin declares its KSP-generated service and metadata resource. Override
+the metadata strings in the host app to describe its actual functions.
 
 In `android/app/src/main/res/values/strings.xml`:
 
 ```xml
 <resources>
-    <string name="appfn_description">com.example.myapp</string>
+    <string name="appfn_description">Describe the functions this app provides.</string>
     <string name="appfn_display_description">My App — lets the agent do useful things.</string>
 </resources>
 ```
@@ -225,7 +209,7 @@ A function is a value of `AppFunctionDefinition` passed to
 ```dart
 AppFunctionDefinition(
   id: 'createTask',                     // required
-  description: '...',                   // required, surfaced to the agent
+  description: '...',                   // required
   parameters: [ ... ],                  // optional, defaults to []
   returnType: AppFunctionReturnType.string, // optional, defaults to void
   handler: (context, params) async { ... }, // required
@@ -234,9 +218,8 @@ AppFunctionDefinition(
 
 * `id` must be unique within the registry. Re-registering with the same id
   replaces the existing definition.
-* `description` is KDoc-style documentation of the function. It is exposed to
-  the agent verbatim, so write it the way you would write a public API
-  docstring.
+* `description` documents the function for consumers of the Dart definition.
+  It is not published to the Android AppFunctions catalog.
 * `parameters` is the ordered list of accepted parameters (see below).
 * `returnType` defaults to `AppFunctionReturnType.voidType`. Set it explicitly
   for any function that returns data.
@@ -335,17 +318,11 @@ Handlers that throw any other error are wrapped as
 
 ## Wiring up the Android host app
 
-The plugin takes care of every manifest entry *inside* the
-`<application>` element, so the host app's manifest only needs to:
+The plugin declares the service and `app_metadata.xml`. Override the
+`appfn_description` and `appfn_display_description` string resources in the
+host app to describe its functions accurately.
 
-1. Declare the `xmlns:appfn` namespace.
-2. Provide `appfn:description` and `appfn:displayDescription` attributes
-   on `<application>`.
-3. Override the `appfn_description` / `appfn_display_description` strings
-   in your `res/values/strings.xml` (the plugin ships sensible defaults
-   so this step is optional).
-
-There is no step involving Kotlin. The plugin's `@AppFunction` lives on
+There is no step involving Kotlin. The plugin's `@AppFunctionDeclaration` lives on
 `BaseFlutterAppFunctionsService`, an abstract `AppFunctionService` annotated
 with `@AppFunctionServiceEntryPoint`; the appfunctions KSP processor generates
 the concrete `FlutterAppFunctionsService` and the plugin's manifest declares
@@ -369,7 +346,7 @@ it. Android binds to that service directly.
 
 ### Gradle
 
-`androidx.appfunctions:1.0.0-alpha10` raises the toolchain floor for every
+`androidx.appfunctions:1.0.0` raises the toolchain floor for every
 host app, not just this plugin. Your app must build with **at least**:
 
 | | |
@@ -379,7 +356,7 @@ host app, not just this plugin. Your app must build with **at least**:
 | Gradle | `9.3.1` (required by AGP 9.1.0) |
 
 If any of these is lower, the build fails while checking AAR metadata with
-`Dependency 'androidx.appfunctions:appfunctions:1.0.0-alpha10' requires ...`
+`Dependency 'androidx.appfunctions:appfunctions:1.0.0' requires ...`
 before your code is compiled.
 
 Two things to watch for in your `android/app/build.gradle.kts`:
@@ -397,19 +374,6 @@ android {
   `android-37.1`). Without `compileSdkMinor`, AGP looks for a plain
   `android-37` target and fails with `Failed to find target with hash string
   'android-37'`. `compileSdkMinor` requires AGP 9.1.0 or newer.
-
-If your app's own modules declare their own `@AppFunction`s, add the
-following to your **app-level** `android/app/build.gradle.kts` so the KSP
-processor aggregates them all into a single metadata file:
-
-```kotlin
-ksp {
-    arg("appfunctions:aggregateAppFunctions", "true")
-}
-```
-
-(For pure plugin users, this block is already added to the plugin's
-`android/build.gradle.kts`.)
 
 ---
 
@@ -443,9 +407,27 @@ treat the exact flags as a starting point and confirm with
 `adb shell cmd app_function help`. Both commands need a device on Android 16
 or newer.
 
-The agent (e.g. Gemini) sees the function descriptions and parameters as
-ordinary Android AppFunctions and calls them through the standard
-`AppFunctionManager` flow.
+Android exposes the generic dispatcher and its `functionId` and
+`parametersJson` parameters. Dart-registered function IDs, descriptions and
+parameter schemas are not published as individual Android AppFunctions, so
+an agent cannot discover them from the Android catalog through this plugin.
+
+### Google Play policy
+
+Google's [AppFunctions policy preview](https://support.google.com/googleplay/android-developer/answer/16909972)
+is scheduled to take effect on April 14, 2027. App developers must ensure
+function names, descriptions, parameters and runtime behavior accurately
+match; limit inputs to what each function needs; and avoid deceptive agent
+instructions, security bypasses and interference with other apps. Account for
+data handled by functions in the app's Data safety declaration and follow
+the [User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311).
+Before sending prompts, function arguments or results to a third-party AI
+provider, review its data practices, disclose the sharing and obtain consent
+when required. Send only data needed for the requested action. The plugin
+validates declared parameter types and
+rejects unknown parameters, but cannot verify handler behavior or ensure
+that its generic dispatcher provides agents with each function's metadata.
+Review that limitation before relying on it for Play-distributed AppFunctions.
 
 ---
 
@@ -506,7 +488,7 @@ exercising the method channel from the host side.
   your function definitions between an Android build and an iOS / Web
   build of the same codebase, gate the `register` call on
   `defaultTargetPlatform == TargetPlatform.android`.
-* **Functions are only discoverable on Android 16 (API 36) or newer.** The
+* **The dispatcher is only available on Android 16 (API 36) or newer.** The
   plugin's `minSdk` is 24 so your app still installs and runs on older
   devices, but the generated `FlutterAppFunctionsService` is disabled below
   API 36 (via a `values-v36` resource) because the platform
@@ -521,11 +503,6 @@ exercising the method channel from the host side.
   them in production requires onboarding through Google's Early Access
   Program. If you want a working agent loop before then, host the model
   yourself and route its tool calls into the same Dart handlers.
-* The plugin targets `androidx.appfunctions:1.0.0-alpha10`, which is an
-  alpha release of the AppFunctions library. The API has broken between alpha
-  releases (alpha10 dropped the `appfunctions-service` artifact and moved
-  `@AppFunction` onto `@AppFunctionServiceEntryPoint`), so expect further
-  churn.
 * Nested object and array-of-object parameters are not supported — only
   the scalar types listed above. The `AppFunctionData` wire format
   supports richer shapes; the plugin exposes the common subset to keep

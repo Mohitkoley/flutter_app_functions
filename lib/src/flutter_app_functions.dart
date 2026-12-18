@@ -70,9 +70,8 @@ void _assertAndroid() {
 /// API 36+) and the
 /// `<property android:name="android.app.appfunctions.app_metadata">`
 /// entry that the Android AppFunctions system reads at startup. The host
-/// app needs no Kotlin and no `Application` subclass; its manifest only
-/// supplies the `appfn:description` / `appfn:displayDescription`
-/// attributes on `<application>`.
+/// app needs no Kotlin or `Application` subclass. Override the plugin’s
+/// metadata string resources to describe the host app’s functions.
 class FlutterAppFunctions {
   FlutterAppFunctions._();
 

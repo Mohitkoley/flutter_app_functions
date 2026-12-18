@@ -33,13 +33,8 @@
 /// }
 /// ```
 ///
-/// Then, in `AndroidManifest.xml` (no Kotlin required):
-///
-/// ```xml
-/// <application
-///     appfn:description="@string/appfn_description"
-///     appfn:displayDescription="@string/appfn_display_description">
-/// ```
+/// Override `appfn_description` and `appfn_display_description` string
+/// resources in the host app to describe its functions.
 library;
 
 export 'src/exceptions.dart';

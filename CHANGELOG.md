@@ -1,3 +1,12 @@
+## 0.1.1
+
+* Upgrade AndroidX AppFunctions and its compiler to stable 1.0.0, adapting
+  the service declaration and app metadata to the stable API.
+* Correct documentation and example descriptions of the generic dispatcher:
+  Dart-registered functions are not individually published in Android's
+  AppFunctions catalog.
+* Document Google Play AppFunctions and third-party AI data responsibilities.
+
 ## 0.1.0
 
 **Breaking, toolchain:** host apps must now build with `compileSdk 37` (plus

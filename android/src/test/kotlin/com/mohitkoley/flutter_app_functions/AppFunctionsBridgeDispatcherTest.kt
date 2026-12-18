@@ -1,7 +1,5 @@
 package com.mohitkoley.flutter_app_functions
 
-import android.content.Context
-import androidx.appfunctions.AppFunctionContext
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -40,13 +38,7 @@ internal class AppFunctionsBridgeDispatcherTest {
         FlutterAppFunctionsPlugin.channel = methodChannel
 
         val bridge = AppFunctionsBridge()
-        val appFunctionContext = object : AppFunctionContext {
-            override val context: Context
-                get() = throw UnsupportedOperationException("Context is not used by this test")
-        }
-
         val response = bridge.executeAppFunction(
-            appFunctionContext = appFunctionContext,
             functionId = "createTask",
             parametersJson = """{"title":"Buy milk"}""",
         )

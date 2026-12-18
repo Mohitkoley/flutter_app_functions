@@ -53,14 +53,21 @@ The agent loop itself is about twenty lines in
 [`lib/shop_agent.dart`](lib/shop_agent.dart): ask the brain what to call,
 invoke it, feed the result back, repeat. `RuleBasedBrain` keeps the demo
 runnable with no API key; `LlmBrain` in the same file is the seam where a real
-model plugs in — `AppFunctionDefinition.toJson()` already emits the tool-schema
-shape that tool-calling APIs expect, so the loop itself does not change.
+model can plug in. Each provider may require its own tool-schema mapping.
 
 Both demos mutate ordinary Flutter state through `ChangeNotifier`, so the UI
-updates the moment the agent changes something. A real caller such as Gemini
-or another permitted Android agent discovers the registered AppFunctions
-through Android and binds the plugin's `FlutterAppFunctionsService`, which
-forwards the call to these same Dart handlers.
+updates the moment the agent changes something. Android exposes the plugin's
+generic dispatcher; individual Dart functions and their schemas are not
+published in Android's AppFunctions catalog. A permitted caller needs the
+function ID and parameters from another source to invoke a Dart handler.
+
+The demo uses a local, rule-based planner; it does not send prompts or tool
+results to an AI provider. If you replace it with a third-party model, review
+the provider's data practices, share only necessary data, and provide the
+disclosures and consent required by Google Play's [User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311).
+Function descriptions must match their behavior; handlers must not deceive
+agents, bypass security controls or interfere with other apps. See the
+[AppFunctions policy preview](https://support.google.com/googleplay/android-developer/answer/16909972).
 
 ## Important model
 
@@ -93,32 +100,19 @@ registerProductivityAppFunctions(demoStore);
 runApp(MyApp(store: demoStore));
 ```
 
-2. Add the AppFunctions descriptions to the host app manifest. There is no
-   Kotlin to write — the plugin declares its own KSP-generated
-   `FlutterAppFunctionsService` and Android binds to it directly:
-
-```xml
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions">
-
-    <application
-        appfn:description="@string/appfn_description"
-        appfn:displayDescription="@string/appfn_display_description">
-        ...
-    </application>
-</manifest>
-```
+2. The plugin declares the service and metadata resource. Override its strings
+   to describe your app’s functions:
 
 3. Add the strings in `android/app/src/main/res/values/strings.xml`:
 
 ```xml
 <resources>
-    <string name="appfn_description">com.example.myapp</string>
+    <string name="appfn_description">Productivity functions for the user.</string>
     <string name="appfn_display_description">My app exposes productivity tools to Android agents.</string>
 </resources>
 ```
 
-4. Set the toolchain floor that `androidx.appfunctions:1.0.0-alpha10`
+4. Set the toolchain floor that `androidx.appfunctions:1.0.0`
    requires, in `android/app/build.gradle.kts`:
 
 ```kotlin
@@ -150,8 +144,8 @@ The AI caller simulation works on any device, including an emulator, because
 it calls the Dart handlers in-process.
 
 Real AppFunctions registration needs **Android 16 (API 36) or newer** — below
-that the plugin's service is disabled, so the app runs normally but nothing can
-discover its functions. On a supported device, verify registration with the
+that the plugin's service is disabled. On a supported device, verify the
+dispatcher registration with the
 Android AppFunctions command-line tools described in the Android
 documentation:
 

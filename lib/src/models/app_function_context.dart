@@ -1,10 +1,8 @@
 import 'app_function_definition.dart';
 /// The context in which an [AppFunctionDefinition] handler is invoked.
 ///
-/// Mirrors the contract of `androidx.appfunctions.AppFunctionContext` on
-/// the Android side. Only the parts that are meaningful across the
-/// Dart↔Kotlin bridge are exposed: the function ID and the underlying
-/// raw parameter map.
+/// Contains the function ID and validated parameters passed through the
+/// Dart↔Kotlin bridge.
 class AppFunctionContext {
   /// The unique identifier of the function being invoked.
   final String functionId;

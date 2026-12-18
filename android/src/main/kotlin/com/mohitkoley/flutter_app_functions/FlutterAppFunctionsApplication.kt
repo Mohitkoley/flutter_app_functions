@@ -7,7 +7,7 @@ import android.app.Application
  * register the plugin's app function with the App Functions runtime.
  *
  * This is no longer necessary. Since `androidx.appfunctions` 1.0.0-alpha10
- * the plugin's `@AppFunction` lives on [BaseFlutterAppFunctionsService], and
+ * the plugin's function lives on [BaseFlutterAppFunctionsService], and
  * the KSP-generated `FlutterAppFunctionsService` that the plugin declares in
  * its manifest constructs and dispatches to it directly. There is nothing
  * left for an `Application` subclass to provide.

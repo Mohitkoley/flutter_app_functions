@@ -14,20 +14,20 @@ typedef AppFunctionHandler = Future<dynamic> Function(
 
 /// Declarative description of a single Dart-registered app function.
 ///
-/// Each instance corresponds to one function exposed to the Android
-/// AppFunctions ecosystem. The bridge holds a single `@AppFunction` that
-/// dispatches by `id` to the Dart handler in [handler].
+/// The Android bridge exposes a single `@AppFunctionDeclaration` that dispatches by
+/// `id` to the Dart handler in [handler]. Individual Dart definitions are
+/// not published as Android AppFunctions metadata.
 ///
 /// All fields except [parameters] and [returnType] are required. The
 /// [description] and per-parameter [AppFunctionParameter.description]
-/// strings are surfaced to the agent, so they should be KDoc-style
-/// documentation of the behaviour, parameters, and constraints.
+/// should accurately document behavior, parameters, and constraints for
+/// callers that receive the Dart definitions.
 class AppFunctionDefinition {
   /// The unique identifier of the function. Must match the ID the agent
   /// uses when calling the function (e.g. `createTask`).
   final String id;
 
-  /// KDoc-style description of the function, surfaced to the agent.
+  /// Description of the function for consumers of the Dart definition.
   final String description;
 
   /// The function's parameter list, in declaration order. May be empty
@@ -50,7 +50,7 @@ class AppFunctionDefinition {
   });
 
   /// Serialises this definition to a JSON-compatible map for the
-  /// Dart↔Kotlin protocol.
+  /// use by consumers of the Dart definition. This does not publish metadata.
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
         'description': description,

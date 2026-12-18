@@ -2,7 +2,6 @@ package com.mohitkoley.flutter_app_functions
 
 import androidx.annotation.VisibleForTesting
 import androidx.appfunctions.AppFunctionAppUnknownException
-import androidx.appfunctions.AppFunctionContext
 import androidx.appfunctions.AppFunctionDisabledException
 import androidx.appfunctions.AppFunctionElementNotFoundException
 import androidx.appfunctions.AppFunctionException
@@ -27,7 +26,7 @@ import kotlinx.coroutines.withContext
  * JSON-encoded result (or the string `null` for `void` returns).
  *
  * KSP does not permit `AppFunctionData` to be used as a parameter type on
- * a `@AppFunction` (only primitives and `List<String>` are allowed), so
+ * a `@AppFunctionDeclaration` (only primitives and `List<String>` are allowed), so
  * the wire format is JSON-in / JSON-out strings. The Dart side is
  * responsible for all parameter/return value type marshaling.
  *
@@ -40,7 +39,6 @@ class AppFunctionsBridge {
     /**
      * Dispatch an App Function call to the Flutter side.
      *
-     * @param appFunctionContext The context of this App Function call.
      * @param functionId The id of the Flutter-registered function to invoke.
      *   Must match a function previously registered via
      *   `FlutterAppFunctions.instance.register(...)`.
@@ -52,7 +50,6 @@ class AppFunctionsBridge {
      *   function returns `void`.
      */
     suspend fun executeAppFunction(
-        appFunctionContext: AppFunctionContext,
         functionId: String,
         parametersJson: String,
     ): String {

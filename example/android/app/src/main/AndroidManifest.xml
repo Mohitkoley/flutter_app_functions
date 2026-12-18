@@ -1,11 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
         android:label="flutter_app_functions_example"
-        android:icon="@mipmap/ic_launcher"
-        appfn:description="@string/appfn_description"
-        appfn:displayDescription="@string/appfn_display_description">
+        android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"
