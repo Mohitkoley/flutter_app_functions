@@ -1,4 +1,4 @@
-## 0.1.1
+## 0.1.2
 
 * Upgrade AndroidX AppFunctions and its compiler to stable 1.0.0, adapting
   the service declaration and app metadata to the stable API.

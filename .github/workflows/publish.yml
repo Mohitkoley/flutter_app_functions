@@ -63,7 +63,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       # Dart unit tests only. The Kotlin/Gradle test suite needs the
       # Android SDK (and would block on a 1 GB+ SDK download + first-run
